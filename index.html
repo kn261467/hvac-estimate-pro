@@ -1,0 +1,2446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>HVAC 견적 프로 - 에어컨 현장용 간편 견적서</title>
+  <!-- PWA 모바일 앱 메타태그 (iOS / Android) -->
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="HVAC 견적" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" href="" />
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', '"Inter"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script>
+    // 화면 깜빡임 방지를 위해 body 렌더링 전에 저장된 테마/글자 크기 적용
+    (function () {
+      try {
+        const raw = localStorage.getItem('hvac_estimate_settings_v2');
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s && s.themeMode === 'dark') {
+          document.documentElement.classList.add('theme-dark');
+        }
+        if (s && ['small', 'normal', 'large', 'xlarge'].includes(s.fontSize)) {
+          document.documentElement.setAttribute('data-font-size', s.fontSize);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --app-font-scale: 1;
+    }
+    html[data-font-size="small"] { font-size: 14px; }
+    html[data-font-size="normal"], html:not([data-font-size]) { font-size: 16px; }
+    html[data-font-size="large"] { font-size: 17.5px; }
+    html[data-font-size="xlarge"] { font-size: 19px; }
+
+    body {
+      -webkit-tap-highlight-color: transparent;
+      word-break: keep-all;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* 다크 모드 스타일 */
+    html.theme-dark body {
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+    html.theme-dark .surface-card {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f1f5f9 !important;
+    }
+    html.theme-dark .surface-sub {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    html.theme-dark .surface-header {
+      background-color: rgba(15, 23, 42, 0.92) !important;
+      border-color: #334155 !important;
+    }
+    html.theme-dark input,
+    html.theme-dark textarea,
+    html.theme-dark select {
+      background-color: #0f172a !important;
+      border-color: #475569 !important;
+      color: #f8fafc !important;
+    }
+    html.theme-dark input::placeholder,
+    html.theme-dark textarea::placeholder {
+      color: #64748b !important;
+    }
+    html.theme-dark .text-slate-800,
+    html.theme-dark .text-slate-900 {
+      color: #f1f5f9 !important;
+    }
+    html.theme-dark .text-slate-700 {
+      color: #e2e8f0 !important;
+    }
+    html.theme-dark .text-slate-600 {
+      color: #cbd5e1 !important;
+    }
+    html.theme-dark .text-slate-500 {
+      color: #94a3b8 !important;
+    }
+    html.theme-dark .border-slate-200,
+    html.theme-dark .border-slate-100 {
+      border-color: #334155 !important;
+    }
+    html.theme-dark .bg-slate-100 {
+      background-color: #334155 !important;
+    }
+    html.theme-dark .bg-slate-50 {
+      background-color: #0f172a !important;
+    }
+    html.theme-dark .bg-white {
+      background-color: #1e293b !important;
+    }
+    html.theme-dark #bottom-bar {
+      background-color: rgba(15, 23, 42, 0.95) !important;
+      border-color: #334155 !important;
+    }
+
+    /* Netlify 우측 하단 워터마크/제스처 영역 회피용 하단 여백 */
+    .netlify-safe-bottom {
+      padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    #bottom-bar {
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: rgba(255, 255, 255, 0.98);
+      padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+      padding-right: 12px;
+    }
+    @media (display-mode: standalone) {
+      #bottom-bar {
+        padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      }
+      .netlify-safe-bottom {
+        padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+    }
+
+    /* 인쇄/PDF 전용 스타일 (항상 흰 배경 / 기본 글자 크기) */
+    @media print {
+      html, body {
+        font-size: 13px !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-area {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      #print-area * {
+        color: #0f172a !important;
+        background: transparent !important;
+      }
+      main {
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+    }
+
+    /* 토스트 애니메이션 */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: toastIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased">
+
+  <!-- ==================== 상단 헤더 & 4단 네비게이션 ==================== -->
+  <header class="no-print sticky top-0 z-30 surface-header bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-2xl mx-auto px-3 pt-2.5 pb-2">
+      <!-- 상단 타이틀 & 우측 액션 버튼 -->
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12h18M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-extrabold tracking-tight text-slate-900 truncate">HVAC 견적 프로</h1>
+            <p class="text-[11px] text-slate-500 leading-tight truncate">현장용 에어컨 간편 견적서</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- 앱 설치 버튼 (Android/PC 직접 설치, iOS 안내) -->
+          <button type="button" id="btn-install-app" onclick="handleInstallAppClick()" title="앱 설치" class="px-2.5 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-bold transition whitespace-nowrap">
+            앱 설치
+          </button>
+          <!-- 설정 톱니바퀴 버튼 (새 견적 왼쪽) -->
+          <button type="button" id="btn-open-settings" onclick="toggleSettingsView()" title="환경 설정" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+          </button>
+          <!-- 새 견적 버튼 -->
+          <button type="button" onclick="startNewEstimate()" class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-xs font-bold shadow-sm transition whitespace-nowrap">
+            + 새 견적
+          </button>
+        </div>
+      </div>
+
+      <!-- 4단 네비게이션 탭 -->
+      <nav class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl" aria-label="메인 메뉴">
+        <button type="button" id="nav-edit" onclick="switchTab('edit')" class="flex flex-col items-center justify-center py-2 px-1 rounded-lg text-[11px] font-bold transition bg-white text-brand-700 shadow-sm">
+          <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+          </svg>
+          <span class="truncate">견적 작성</span>
+        </button>
+        <button type="button" id="nav-compare" onclick="switchTab('compare')" class="flex flex-col items-center justify-center py-2 px-1 rounded-lg text-[11px] font-bold transition text-slate-600 hover:text-slate-900">
+          <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/>
+          </svg>
+          <span class="truncate">비교견적</span>
+        </button>
+        <button type="button" id="nav-preview" onclick="switchTab('preview')" class="flex flex-col items-center justify-center py-2 px-1 rounded-lg text-[11px] font-bold transition text-slate-600 hover:text-slate-900">
+          <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <span class="truncate">미리보기</span>
+        </button>
+        <button type="button" id="nav-saved" onclick="switchTab('saved')" class="flex flex-col items-center justify-center py-2 px-1 rounded-lg text-[11px] font-bold transition text-slate-600 hover:text-slate-900 relative">
+          <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
+          </svg>
+          <span class="truncate">저장된 견적</span>
+          <span id="saved-count-badge" class="hidden absolute top-1 right-2 min-w-[16px] h-4 px-1 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== 메인 컨텐츠 영역 ==================== -->
+  <main class="max-w-2xl mx-auto px-3 pt-4 netlify-safe-bottom">
+
+    <!-- ==================== 1. 견적 작성 / 비교견적 공용 작업 영역 ==================== -->
+    <section id="tab-edit" class="space-y-4">
+
+      <!-- 비교견적 모드 전용 상단 배너 & 안(A/B/C) 관리 -->
+      <div id="compare-panel" class="hidden surface-card bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white">비교견적 작성</span>
+              <span class="text-xs font-semibold text-indigo-900" id="compare-count-label">총 2안</span>
+            </div>
+            <p class="text-[11px] text-indigo-700 mt-0.5">여러 제품/구성을 비교해 고객에게 제안할 때 사용하세요.</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="duplicateCurrentOption()" class="px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition">
+              복제
+            </button>
+            <button type="button" onclick="addCompareOption()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition">
+              + 안 추가
+            </button>
+          </div>
+        </div>
+
+        <!-- 안(A안, B안...) 탭 버튼 -->
+        <div id="compare-option-tabs" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- 현재 선택된 안의 이름/메모 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <div>
+            <label class="block text-[11px] font-semibold text-indigo-800 mb-1">안 이름 (예: LG 휘센 / 삼성 무풍)</label>
+            <input type="text" id="opt-label" oninput="onOptionMetaChange()" placeholder="예: A안 - 기본형" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-indigo-800 mb-1">특징/메모 (선택)</label>
+            <input type="text" id="opt-note" oninput="onOptionMetaChange()" placeholder="예: 1등급 / 고효율 모델" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+          </div>
+        </div>
+
+        <!-- B안 이상일 때만 표시: 기계값 외 나머지 항목 A안과 동일 체크 -->
+        <div id="opt-sync-box" class="hidden pt-1 border-t border-indigo-200/70 flex items-center justify-between gap-2">
+          <label class="flex items-start gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="opt-same-as-a" onchange="toggleSameAsA(this.checked)" class="mt-0.5 w-4 h-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500" />
+            <span class="text-xs font-bold text-indigo-900 leading-snug">
+              기계값을 제외한 나머지 값들은 A안과 동일
+              <span class="block text-[11px] font-normal text-indigo-700">체크하면 A안의 설치·자재 항목이 실시간으로 자동 연동됩니다.</span>
+            </span>
+          </label>
+          <button type="button" id="btn-delete-option" onclick="handleDeleteOptionClick()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-bold hover:bg-rose-100 transition">
+            안 삭제
+          </button>
+        </div>
+        <div id="opt-a-delete-row" class="hidden pt-1 border-t border-indigo-200/70 flex justify-end">
+          <button type="button" id="btn-delete-option-a" onclick="handleDeleteOptionClick()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-bold hover:bg-rose-100 transition">
+            현재 안 삭제
+          </button>
+        </div>
+      </div>
+
+      <!-- 카드 1: 고객 / 현장 정보 -->
+      <div class="surface-card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3.5">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold shrink-0">1</span>
+          <h2 class="text-sm font-bold text-slate-900">고객 및 현장 정보</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">고객명 / 현장명</label>
+            <input type="text" id="cust-name" oninput="captureActiveWorkspace()" placeholder="예: 김철수 고객님 / 해운대 ○○아파트" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">연락처</label>
+            <input type="tel" id="cust-phone" oninput="captureActiveWorkspace()" placeholder="예: 010-0000-0000" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">견적 일자</label>
+            <input type="date" id="est-date" oninput="captureActiveWorkspace()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">현장 주소 (선택)</label>
+            <input type="text" id="cust-addr" oninput="captureActiveWorkspace()" placeholder="예: 부산 해운대구 좌동" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <!-- 현장 유형 (중복 선택 가능: 6종 고정) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-slate-600">현장 유형 <span class="text-[11px] font-normal text-slate-400">(중복 선택 가능)</span></label>
+          </div>
+          <div id="site-type-buttons" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- 설치유형 (중복 선택 가능: 3종 고정) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-slate-600">설치유형 <span class="text-[11px] font-normal text-slate-400">(중복 선택 가능)</span></label>
+          </div>
+          <div id="install-type-buttons" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- 카드 2: 우리 업체 정보 (고정 기본값 적용, 접이식) -->
+      <div class="surface-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <button type="button" onclick="toggleCompanyCard()" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 transition">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">2</span>
+            <div class="min-w-0">
+              <span class="text-sm font-bold text-slate-900">우리 업체 정보</span>
+              <span id="company-summary" class="ml-1.5 text-xs text-slate-500 truncate">더바른공조 · 김현수 · 010-8544-0948</span>
+            </div>
+          </div>
+          <svg id="company-chevron" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+        <div id="company-fields" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 space-y-2.5">
+          <p class="text-[11px] text-slate-500">기본 업체 정보가 고정되어 있습니다. 필요 시 사업자등록번호나 입금계좌를 추가해 주세요.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">업체이름 (상호)</label>
+              <input type="text" id="comp-name" oninput="saveCompanyInfo()" value="더바른공조" placeholder="예: 더바른공조" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">대표자 / 담당 기사명</label>
+              <input type="text" id="comp-owner" oninput="saveCompanyInfo()" value="김현수" placeholder="예: 김현수" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">전화번호</label>
+              <input type="tel" id="comp-phone" oninput="saveCompanyInfo()" value="010-8544-0948" placeholder="예: 010-8544-0948" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">사업자등록번호</label>
+              <input type="text" id="comp-bizno" oninput="saveCompanyInfo()" placeholder="예: 123-45-67890" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">입금계좌 (선택)</label>
+            <input type="text" id="comp-bank" oninput="saveCompanyInfo()" placeholder="예: 국민은행 123-456-789012 (김현수)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 카드 3: 빠른 추가 (기본 설치비 & 추가 작업/자재) -->
+      <div class="surface-card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold shrink-0">3</span>
+            <h2 class="text-sm font-bold text-slate-900">품목 빠른 추가</h2>
+          </div>
+          <button type="button" onclick="openSettingsToPresets()" class="text-[11px] font-semibold text-brand-600 hover:text-brand-700">
+            단가/목록 편집 →
+          </button>
+        </div>
+
+        <!-- 기본 설치비 (2x2 큰 버튼) -->
+        <div>
+          <p class="text-[11px] font-bold text-slate-500 mb-1.5">기본 설치비 (터치해서 추가)</p>
+          <div id="main-preset-buttons" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- 추가 작업 / 자재 (사용자 직접 등록) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <p class="text-[11px] font-bold text-slate-500">추가 작업 / 자재</p>
+            <button type="button" onclick="openSettingsToPresets()" class="text-[11px] font-semibold text-slate-500 hover:text-brand-600">
+              + 자주 쓰는 항목 등록
+            </button>
+          </div>
+          <div id="extra-preset-buttons" class="flex flex-wrap gap-1.5"></div>
+          <div id="extra-preset-empty" class="hidden text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-xl p-3 text-center">
+            등록된 추가 작업/자재 프리셋이 없습니다. 아래 <strong>직접 입력</strong> 버튼으로 바로 작성하거나 <strong>설정</strong>에서 자주 쓰는 항목을 등록해 보세요.
+          </div>
+        </div>
+      </div>
+
+      <!-- 카드 4: 견적 품목 내역 -->
+      <div class="surface-card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold shrink-0">4</span>
+            <h2 class="text-sm font-bold text-slate-900">견적 품목 내역</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-add-machine" onclick="addItemRow({ category: 'machine', name: '에어컨 기기값', qty: 1, price: 0 })" class="hidden px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition">
+              + 기계값 추가
+            </button>
+            <button type="button" onclick="addItemRow({ category: 'work', name: '', qty: 1, price: 0 })" class="px-2.5 py-1.5 rounded-lg bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold hover:bg-brand-100 transition">
+              + 직접 입력
+            </button>
+          </div>
+        </div>
+
+        <!-- 품목 리스트 -->
+        <div id="items-list" class="space-y-2.5"></div>
+
+        <!-- 품목 없음 안내 -->
+        <div id="empty-items-msg" class="text-center py-6 px-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 text-xs text-slate-500">
+          아직 추가된 품목이 없습니다.<br />
+          위 <strong>기본 설치비</strong> 버튼을 누르거나 <strong>+ 직접 입력</strong>으로 추가해 주세요.
+        </div>
+
+        <!-- B안 이상 'A안과 동일' 체크 시 연동되는 설치·자재 항목 미리보기 -->
+        <div id="synced-from-a-box" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-800">A안에서 자동 연동된 설치·자재 항목</span>
+            <span id="synced-from-a-total" class="text-xs font-bold text-indigo-700">0원</span>
+          </div>
+          <div id="synced-from-a-list" class="space-y-1 text-xs text-indigo-900"></div>
+        </div>
+
+        <!-- 부가세(VAT) 설정 -->
+        <div class="pt-2 border-t border-slate-100">
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">부가세(VAT) 설정</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" id="vat-btn-excluded" onclick="setVatMode('excluded')" class="py-2 rounded-xl border text-xs font-bold transition">부가세 별도</button>
+            <button type="button" id="vat-btn-included" onclick="setVatMode('included')" class="py-2 rounded-xl border text-xs font-bold transition">부가세 포함</button>
+            <button type="button" id="vat-btn-none" onclick="setVatMode('none')" class="py-2 rounded-xl border text-xs font-bold transition">미적용</button>
+          </div>
+        </div>
+
+        <!-- 비고 / 특이사항 -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">비고 / 특이사항</label>
+          <textarea id="est-memo" rows="2" oninput="captureActiveWorkspace()" placeholder="예: 배관 길이는 현장 상황에 따라 변동될 수 있습니다." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <!-- 합계 요약 박스 -->
+        <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-sm">
+          <div class="flex justify-between text-slate-600">
+            <span>공급가액</span>
+            <span id="sum-supply" class="font-semibold">0원</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>부가세 (10%)</span>
+            <span id="sum-vat" class="font-semibold">0원</span>
+          </div>
+          <div class="flex justify-between items-baseline pt-1.5 border-t border-slate-200">
+            <span class="font-bold text-slate-900">총 합계 금액</span>
+            <span id="sum-total" class="text-lg font-extrabold text-brand-700">0원</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 미리보기 / 전송 ==================== -->
+    <section id="tab-preview" class="hidden space-y-3">
+      <!-- 상단 액션 바 -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="goBackToWorkTab()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          ← 수정하러 가기
+        </button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="copyEstimateText()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-bold shadow-sm transition">
+            카톡/문자 복사
+          </button>
+          <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
+            PDF 저장 / 인쇄
+          </button>
+        </div>
+      </div>
+
+      <!-- 견적서 용지 영역 -->
+      <article id="print-area" class="surface-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"></article>
+    </section>
+
+    <!-- ==================== 3. 저장된 견적 ==================== -->
+    <section id="tab-saved" class="hidden space-y-3">
+      <!-- 필터 & 백업/복원 -->
+      <div class="surface-card bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+            <button type="button" id="filter-all" onclick="setSavedFilter('all')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">전체</button>
+            <button type="button" id="filter-single" onclick="setSavedFilter('single')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">일반 견적</button>
+            <button type="button" id="filter-compare" onclick="setSavedFilter('compare')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">비교견적</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="exportBackupJson()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+              백업 내보내기
+            </button>
+            <label class="px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-bold cursor-pointer transition">
+              복원
+              <input type="file" accept="application/json" onchange="handleImportBackup(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div id="saved-list" class="space-y-2.5"></div>
+      <div id="saved-empty" class="hidden text-center py-12 px-4 surface-card bg-white rounded-2xl border border-dashed border-slate-200 text-sm text-slate-500">
+        저장된 견적서가 없습니다.<br />
+        <span class="text-xs text-slate-400">견적 작성 후 하단의 [견적 저장] 버튼을 눌러 주세요.</span>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 환경 설정 ==================== -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="closeSettingsView(false)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          ← 돌아가기
+        </button>
+        <h2 class="text-base font-extrabold text-slate-900">환경 설정</h2>
+        <button type="button" onclick="saveAllSettings()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
+          설정 저장
+        </button>
+      </div>
+
+      <!-- 설정 1: 화면 모드 & 글자 크기 -->
+      <div class="surface-card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+        <h3 class="text-sm font-bold text-slate-900">화면 모드 및 글자 크기</h3>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">화면 테마</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="set-theme-light" onclick="previewThemeMode('light')" class="py-2.5 px-3 rounded-xl border text-xs font-bold transition">
+              ☀ 기본 모드 (밝게)
+            </button>
+            <button type="button" id="set-theme-dark" onclick="previewThemeMode('dark')" class="py-2.5 px-3 rounded-xl border text-xs font-bold transition">
+              🌙 다크 모드 (어둡게)
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">글자 크기</label>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" id="set-font-small" onclick="previewFontSize('small')" class="py-2 rounded-xl border text-xs font-bold transition">작게</button>
+            <button type="button" id="set-font-normal" onclick="previewFontSize('normal')" class="py-2 rounded-xl border text-xs font-bold transition">보통</button>
+            <button type="button" id="set-font-large" onclick="previewFontSize('large')" class="py-2 rounded-xl border text-xs font-bold transition">크게</button>
+            <button type="button" id="set-font-xlarge" onclick="previewFontSize('xlarge')" class="py-2 rounded-xl border text-xs font-bold transition">아주 크게</button>
+          </div>
+          <div class="surface-sub mt-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 text-sm">
+            글자 크기 미리보기: <strong>시스템에어컨(싱글) 300,000원</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 설정 2: 우리 업체 상세 정보 -->
+      <div class="surface-card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2.5">
+        <h3 class="text-sm font-bold text-slate-900">우리 업체 상세 정보</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">업체이름 (상호)</label>
+            <input type="text" id="set-comp-name" oninput="markSettingsDirty(true)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">대표자 / 담당 기사명</label>
+            <input type="text" id="set-comp-owner" oninput="markSettingsDirty(true)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">전화번호</label>
+            <input type="tel" id="set-comp-phone" oninput="markSettingsDirty(true)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">사업자등록번호</label>
+            <input type="text" id="set-comp-bizno" oninput="markSettingsDirty(true)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">입금계좌</label>
+          <input type="text" id="set-comp-bank" oninput="markSettingsDirty(true)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">업체 주소 (선택)</label>
+          <input type="text" id="set-comp-address" oninput="markSettingsDirty(true)" placeholder="예: 부산광역시 해운대구 ..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+      </div>
+
+      <!-- 설정 3: 기본 설치비 프리셋 편집 -->
+      <div id="settings-presets-anchor" class="surface-card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">기본 설치비 단가표</h3>
+            <p class="text-[11px] text-slate-500">현재 가격이 기본 고정이며 자유롭게 수정할 수 있습니다.</p>
+          </div>
+          <button type="button" onclick="resetMainPresets()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold hover:bg-slate-200">기본값 복원</button>
+        </div>
+        <div id="settings-main-presets-list" class="space-y-2"></div>
+        <button type="button" onclick="addSettingsPreset('main')" class="w-full py-2 rounded-xl border border-dashed border-brand-300 text-brand-700 text-xs font-bold hover:bg-brand-50 transition">
+          + 기본 설치비 항목 추가
+        </button>
+      </div>
+
+      <!-- 설정 4: 추가 작업 / 자재 프리셋 편집 -->
+      <div class="surface-card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">추가 작업 / 자재 프리셋</h3>
+            <p class="text-[11px] text-slate-500">자주 쓰는 추가 작업이나 자재 단가를 직접 등록해 두세요.</p>
+          </div>
+          <button type="button" onclick="clearExtraPresets()" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold hover:bg-rose-100">목록 비우기</button>
+        </div>
+        <div id="settings-extra-presets-list" class="space-y-2"></div>
+        <button type="button" onclick="addSettingsPreset('extra')" class="w-full py-2 rounded-xl border border-dashed border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">
+          + 추가 작업 / 자재 항목 등록
+        </button>
+      </div>
+
+      <!-- 설정 5: 견적 기본값 및 편의 옵션 -->
+      <div class="surface-card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">견적 기본값 및 편의 옵션</h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">기본 부가세 모드</label>
+            <select id="set-default-vat" onchange="markSettingsDirty(true)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+              <option value="excluded">부가세 별도</option>
+              <option value="included">부가세 포함</option>
+              <option value="none">미적용</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">견적 유효기간 안내</label>
+            <input type="text" id="set-validity-text" oninput="markSettingsDirty(true)" placeholder="견적일로부터 7일" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">기본 현장 유형</label>
+          <div id="set-site-type-buttons" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">기본 설치유형</label>
+          <div id="set-install-type-buttons" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">기본 비고 문구 (선택)</label>
+          <textarea id="set-default-memo" rows="2" oninput="markSettingsDirty(true)" placeholder="새 견적 시 자동 입력할 비고 내용" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <label class="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+            <span>새 견적 시 기본 비고 자동 입력</span>
+            <input type="checkbox" id="set-auto-memo" onchange="markSettingsDirty(true)" class="w-4 h-4 rounded text-brand-600" />
+          </label>
+          <label class="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+            <span>미리보기/복사에 견적 유효기간 표시</span>
+            <input type="checkbox" id="set-show-validity" onchange="markSettingsDirty(true)" class="w-4 h-4 rounded text-brand-600" />
+          </label>
+          <label class="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+            <span>카톡/문자 복사 시 입금계좌 포함</span>
+            <input type="checkbox" id="set-copy-bank" onchange="markSettingsDirty(true)" class="w-4 h-4 rounded text-brand-600" />
+          </label>
+          <label class="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+            <span>견적 저장 후 미리보기로 자동 이동</span>
+            <input type="checkbox" id="set-auto-preview" onchange="markSettingsDirty(true)" class="w-4 h-4 rounded text-brand-600" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 설정 6: 데이터 초기화 -->
+      <div class="surface-card bg-white rounded-2xl border border-rose-200 shadow-sm p-4 space-y-2.5">
+        <h3 class="text-sm font-bold text-rose-700">데이터 관리</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btn-reset-settings" onclick="handleResetSettingsClick()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            설정 초기화
+          </button>
+          <button type="button" id="btn-clear-estimates" onclick="handleClearEstimatesClick()" class="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-xs font-bold transition">
+            저장된 견적 전체 삭제
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 하단 고정 바 (견적 작성 / 비교견적) ==================== -->
+  <div id="bottom-bar" class="no-print fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
+    <div class="max-w-2xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p id="bottom-bar-label" class="text-[11px] font-semibold text-slate-500 leading-tight truncate">총 합계 금액</p>
+        <p id="bottom-bar-total" class="text-lg font-extrabold text-brand-700 leading-tight truncate">0원</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openCurrentPreview()" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-xs sm:text-sm transition whitespace-nowrap">
+          미리보기
+        </button>
+        <button type="button" id="btn-bottom-save" onclick="saveCurrentEstimate()" class="py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-bold text-xs sm:text-sm shadow-md shadow-brand-600/20 transition whitespace-nowrap">
+          견적 저장
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 토스트 알림 ==================== -->
+  <div id="toast" class="hidden no-print fixed bottom-36 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg whitespace-nowrap toast-anim"></div>
+
+  <!-- ==================== 앱 설치 안내 모달 (iOS / 수동 설치용) ==================== -->
+  <div id="install-guide-modal" class="hidden no-print fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3" onclick="closeInstallGuide(event)">
+    <div class="surface-card bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl p-4 space-y-3" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">스마트폰에 앱으로 설치하기</h3>
+        <button type="button" onclick="closeInstallGuide()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs text-slate-700 leading-relaxed">
+        <div class="surface-sub p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-extrabold text-slate-900 mb-1">🍎 아이폰 (Safari)</p>
+          <p>1. 하단 <strong>공유 버튼(□↑)</strong>을 누르세요.<br />2. 아래로 내려 <strong>[홈 화면에 추가]</strong>를 선택하세요.</p>
+        </div>
+        <div class="surface-sub p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-extrabold text-slate-900 mb-1">🤖 갤럭시 (Chrome / 삼성인터넷)</p>
+          <p>1. 우측 상단 <strong>메뉴(⋮)</strong>를 누르세요.<br />2. <strong>[앱 설치]</strong> 또는 <strong>[홈 화면에 추가]</strong>를 선택하세요.</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeInstallGuide()" class="w-full py-2.5 rounded-xl bg-brand-600 text-white text-xs font-bold">확인</button>
+    </div>
+  </div>
+
+  <script>
+    /* ==================== 상수 & 스토리지 키 ==================== */
+    const STORAGE_KEYS = {
+      COMPANY: 'hvac_estimate_company_v1',
+      ESTIMATES: 'hvac_estimate_saved_v1',
+      MAIN_PRESETS: 'hvac_estimate_main_presets_v1',
+      EXTRA_PRESETS: 'hvac_estimate_extra_presets_v2',
+      SETTINGS: 'hvac_estimate_settings_v2',
+      MIGRATION: 'hvac_estimate_migrated_v3'
+    };
+
+    const SITE_TYPE_OPTIONS = [
+      '벽걸이',
+      '스탠드',
+      '2in1',
+      '천정형(시스템)',
+      '천정형(싱글)',
+      '냉장/냉동창고'
+    ];
+
+    const INSTALL_TYPE_OPTIONS = [
+      '이전설치',
+      '신규설치',
+      '서비스'
+    ];
+
+    const DEFAULT_MAIN_PRESETS = [
+      { id: 'm1', name: '시스템에어컨(싱글) 기본설치비', qty: 1, price: 300000 },
+      { id: 'm2', name: '2in1 설치비', qty: 1, price: 300000 },
+      { id: 'm3', name: '스탠드 설치비', qty: 1, price: 150000 },
+      { id: 'm4', name: '벽걸이 설치비', qty: 1, price: 100000 }
+    ];
+
+    const DEFAULT_EXTRA_PRESETS = [];
+
+    const DEFAULT_COMPANY_INFO = {
+      name: '더바른공조',
+      owner: '김현수',
+      phone: '010-8544-0948',
+      bizNo: '',
+      bank: '',
+      address: ''
+    };
+
+    const DEFAULT_APP_SETTINGS = {
+      themeMode: 'light',
+      fontSize: 'normal',
+      defaultVatMode: 'excluded',
+      defaultSiteTypes: [],
+      defaultInstallTypes: ['신규설치'],
+      validityText: '견적일로부터 7일',
+      defaultMemo: '',
+      autoFillMemo: false,
+      showValidityInPreview: true,
+      includeBankInCopy: true,
+      autoOpenPreviewOnSave: false
+    };
+
+    /* ==================== 앱 상태 ==================== */
+    let activeTab = 'edit';
+    let lastMainTab = 'edit';
+    let activeWorkMode = 'single'; // 'single' | 'compare'
+    let savedFilter = 'all'; // 'all' | 'single' | 'compare'
+    let previewSnapshot = null; // 저장 목록에서 미리보기 열 때 사용
+    let settingsDirty = false;
+    let pendingDeleteOptConfirm = false;
+    let pendingResetSettings = false;
+    let pendingClearEstimates = false;
+    let deleteEstimateConfirmId = null;
+    let deferredInstallPrompt = null;
+
+    let mainPresets = [];
+    let extraPresets = [];
+    let appSettings = { ...DEFAULT_APP_SETTINGS };
+    let draftSettings = { ...DEFAULT_APP_SETTINGS };
+    let draftMainPresets = [];
+    let draftExtraPresets = [];
+
+    // 일반 견적 / 비교견적 독립 작업 공간
+    let workspaces = {
+      single: createEmptyWorkspace('single'),
+      compare: createEmptyWorkspace('compare')
+    };
+
+    /* ==================== 유틸리티 함수 ==================== */
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatWon(num) {
+      const n = Math.round(Number(num) || 0);
+      return `${n.toLocaleString('ko-KR')}원`;
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function readStorageJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function writeStorageJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        showToast('저장 공간이 부족하거나 차단되었습니다.');
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2200);
+    }
+
+    /* ==================== 데이터 정규화 & 마이그레이션 ==================== */
+    function normalizeSiteTypes(input) {
+      const rawArr = Array.isArray(input)
+        ? input
+        : (typeof input === 'string' && input.trim() ? [input.trim()] : []);
+      const valid = [];
+      rawArr.forEach((item) => {
+        let v = String(item || '').trim();
+        if (v === '2in1(싱글)') v = '천정형(싱글)';
+        if (SITE_TYPE_OPTIONS.includes(v) && !valid.includes(v)) {
+          valid.push(v);
+        }
+      });
+      return valid;
+    }
+
+    function normalizeInstallTypes(input) {
+      const rawArr = Array.isArray(input)
+        ? input
+        : (typeof input === 'string' && input.trim() ? [input.trim()] : []);
+      const valid = [];
+      rawArr.forEach((item) => {
+        const v = String(item || '').trim();
+        if (INSTALL_TYPE_OPTIONS.includes(v) && !valid.includes(v)) {
+          valid.push(v);
+        }
+      });
+      return valid;
+    }
+
+    function normalizePresetList(list, fallback) {
+      if (!Array.isArray(list)) return fallback.map(x => ({ ...x }));
+      return list
+        .filter(item => item && typeof item === 'object')
+        .map((item, idx) => ({
+          id: String(item.id || uid(`p${idx}`)),
+          name: String(item.name || '').trim(),
+          qty: Math.max(0.1, Number(item.qty) || 1),
+          price: Math.max(0, Number(item.price) || 0)
+        }));
+    }
+
+    function normalizeSettings(raw) {
+      const s = (raw && typeof raw === 'object') ? raw : {};
+      return {
+        themeMode: s.themeMode === 'dark' ? 'dark' : 'light',
+        fontSize: ['small', 'normal', 'large', 'xlarge'].includes(s.fontSize) ? s.fontSize : 'normal',
+        defaultVatMode: ['excluded', 'included', 'none'].includes(s.defaultVatMode) ? s.defaultVatMode : 'excluded',
+        defaultSiteTypes: normalizeSiteTypes(s.defaultSiteTypes),
+        defaultInstallTypes: normalizeInstallTypes(s.defaultInstallTypes).length ? normalizeInstallTypes(s.defaultInstallTypes) : ['신규설치'],
+        validityText: typeof s.validityText === 'string' && s.validityText.trim() ? s.validityText.trim() : '견적일로부터 7일',
+        defaultMemo: typeof s.defaultMemo === 'string' ? s.defaultMemo : '',
+        autoFillMemo: Boolean(s.autoFillMemo),
+        showValidityInPreview: s.showValidityInPreview !== false,
+        includeBankInCopy: s.includeBankInCopy !== false,
+        autoOpenPreviewOnSave: Boolean(s.autoOpenPreviewOnSave)
+      };
+    }
+
+    function createOption(label, sameAsA = false, items = []) {
+      return {
+        id: uid('opt'),
+        label: label || 'A안',
+        note: '',
+        sameAsA: Boolean(sameAsA),
+        items: Array.isArray(items) ? items : []
+      };
+    }
+
+    function createEmptyWorkspace(mode) {
+      const s = appSettings || DEFAULT_APP_SETTINGS;
+      return {
+        editingId: null,
+        mode: mode === 'compare' ? 'compare' : 'single',
+        custName: '',
+        custPhone: '',
+        custAddr: '',
+        estDate: getTodayStr(),
+        siteTypes: [...(s.defaultSiteTypes || [])],
+        installTypes: [...(s.defaultInstallTypes || ['신규설치'])],
+        vatMode: s.defaultVatMode || 'excluded',
+        memo: s.autoFillMemo ? (s.defaultMemo || '') : '',
+        activeOptionIndex: 0,
+        options: mode === 'compare'
+          ? [createOption('A안', false, []), createOption('B안', true, [])]
+          : [createOption('기본 견적', false, [])]
+      };
+    }
+
+    /* ==================== 화면 테마 & 글자 크기 ==================== */
+    function applyDisplaySettings(s) {
+      const html = document.documentElement;
+      if (s.themeMode === 'dark') {
+        html.classList.add('theme-dark');
+      } else {
+        html.classList.remove('theme-dark');
+      }
+      html.setAttribute('data-font-size', s.fontSize || 'normal');
+    }
+
+    function syncThemeAndFontButtons(s) {
+      const lightBtn = document.getElementById('set-theme-light');
+      const darkBtn = document.getElementById('set-theme-dark');
+      if (lightBtn && darkBtn) {
+        const activeCls = 'bg-brand-600 text-white border-brand-600 shadow-sm';
+        const idleCls = 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+        lightBtn.className = `py-2.5 px-3 rounded-xl border text-xs font-bold transition ${s.themeMode === 'light' ? activeCls : idleCls}`;
+        darkBtn.className = `py-2.5 px-3 rounded-xl border text-xs font-bold transition ${s.themeMode === 'dark' ? activeCls : idleCls}`;
+      }
+      ['small', 'normal', 'large', 'xlarge'].forEach((size) => {
+        const btn = document.getElementById(`set-font-${size}`);
+        if (!btn) return;
+        const isActive = s.fontSize === size;
+        btn.className = `py-2 rounded-xl border text-xs font-bold transition ${isActive ? 'bg-brand-600 text-white border-brand-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`;
+      });
+    }
+
+    function previewThemeMode(mode) {
+      draftSettings.themeMode = mode === 'dark' ? 'dark' : 'light';
+      applyDisplaySettings(draftSettings);
+      syncThemeAndFontButtons(draftSettings);
+      markSettingsDirty(true);
+    }
+
+    function previewFontSize(size) {
+      if (!['small', 'normal', 'large', 'xlarge'].includes(size)) return;
+      draftSettings.fontSize = size;
+      applyDisplaySettings(draftSettings);
+      syncThemeAndFontButtons(draftSettings);
+      markSettingsDirty(true);
+    }
+
+    /* ==================== 업체 정보 ==================== */
+    function loadCompanyInfo() {
+      const stored = readStorageJson(STORAGE_KEYS.COMPANY, {});
+      const c = {
+        name: stored.name || DEFAULT_COMPANY_INFO.name,
+        owner: stored.owner || DEFAULT_COMPANY_INFO.owner,
+        phone: stored.phone || DEFAULT_COMPANY_INFO.phone,
+        bizNo: stored.bizNo || '',
+        bank: stored.bank || '',
+        address: stored.address || ''
+      };
+      writeStorageJson(STORAGE_KEYS.COMPANY, c);
+
+      document.getElementById('comp-name').value = c.name;
+      document.getElementById('comp-owner').value = c.owner;
+      document.getElementById('comp-phone').value = c.phone;
+      document.getElementById('comp-bizno').value = c.bizNo;
+      document.getElementById('comp-bank').value = c.bank;
+      updateCompanySummary();
+
+      // 기본 업체 정보가 고정되어 있으므로 기본적으로 접어둠
+      const fields = document.getElementById('company-fields');
+      const chev = document.getElementById('company-chevron');
+      fields.classList.add('hidden');
+      chev.classList.remove('rotate-180');
+    }
+
+    function getCompanyInfo() {
+      const stored = readStorageJson(STORAGE_KEYS.COMPANY, {});
+      return {
+        name: (document.getElementById('comp-name')?.value || stored.name || DEFAULT_COMPANY_INFO.name).trim(),
+        owner: (document.getElementById('comp-owner')?.value || stored.owner || DEFAULT_COMPANY_INFO.owner).trim(),
+        phone: (document.getElementById('comp-phone')?.value || stored.phone || DEFAULT_COMPANY_INFO.phone).trim(),
+        bizNo: (document.getElementById('comp-bizno')?.value || '').trim(),
+        bank: (document.getElementById('comp-bank')?.value || '').trim(),
+        address: stored.address || ''
+      };
+    }
+
+    function saveCompanyInfo() {
+      const info = getCompanyInfo();
+      writeStorageJson(STORAGE_KEYS.COMPANY, info);
+      updateCompanySummary();
+    }
+
+    function updateCompanySummary() {
+      const c = getCompanyInfo();
+      const el = document.getElementById('company-summary');
+      if (!el) return;
+      el.textContent = [c.name, c.owner, c.phone].filter(Boolean).join(' · ');
+    }
+
+    function toggleCompanyCard() {
+      const fields = document.getElementById('company-fields');
+      const chev = document.getElementById('company-chevron');
+      fields.classList.toggle('hidden');
+      chev.classList.toggle('rotate-180');
+    }
+
+    function ensureRequiredCompanyInfoIfNamed() {
+      return true;
+    }
+
+    /* ==================== 탭 전환 & 작업 공간 동기화 ==================== */
+    function getActiveWorkspace() {
+      return workspaces[activeWorkMode];
+    }
+
+    function captureActiveWorkspace() {
+      if (activeTab !== 'edit' && activeTab !== 'compare') return;
+      const ws = getActiveWorkspace();
+      if (!ws) return;
+      ws.custName = document.getElementById('cust-name').value;
+      ws.custPhone = document.getElementById('cust-phone').value;
+      ws.custAddr = document.getElementById('cust-addr').value;
+      ws.estDate = document.getElementById('est-date').value || getTodayStr();
+      ws.memo = document.getElementById('est-memo').value;
+      if (ws.mode === 'compare') {
+        const opt = ws.options[ws.activeOptionIndex];
+        if (opt) {
+          opt.label = document.getElementById('opt-label').value || getDefaultOptionLabel(ws.activeOptionIndex);
+          opt.note = document.getElementById('opt-note').value || '';
+        }
+      }
+    }
+
+    function loadWorkspaceToForm(ws) {
+      document.getElementById('cust-name').value = ws.custName || '';
+      document.getElementById('cust-phone').value = ws.custPhone || '';
+      document.getElementById('cust-addr').value = ws.custAddr || '';
+      document.getElementById('est-date').value = ws.estDate || getTodayStr();
+      document.getElementById('est-memo').value = ws.memo || '';
+
+      renderTypeChips();
+      renderVatButtons();
+      renderComparePanel();
+      renderItems();
+      updateTotals();
+    }
+
+    function switchTab(tab, skipCapture = false, previewModeOverride = null) {
+      if (!skipCapture) {
+        captureActiveWorkspace();
+      }
+
+      if (activeTab === 'settings' && tab !== 'settings') {
+        applyDisplaySettings(appSettings);
+        if (settingsDirty) {
+          markSettingsDirty(false);
+        }
+        resetPendingSettingsButtons();
+      }
+
+      if (tab !== 'settings') {
+        lastMainTab = tab;
+      }
+      activeTab = tab;
+
+      if (tab === 'edit') {
+        activeWorkMode = 'single';
+        previewSnapshot = null;
+      } else if (tab === 'compare') {
+        activeWorkMode = 'compare';
+        previewSnapshot = null;
+      } else if (tab === 'preview' && !skipCapture && !previewModeOverride) {
+        // 상단 [미리보기] 탭으로 직접 이동할 때는 항상 일반 견적서가 기본
+        activeWorkMode = 'single';
+        previewSnapshot = null;
+      } else if (tab === 'preview' && previewModeOverride) {
+        activeWorkMode = previewModeOverride;
+        previewSnapshot = null;
+      }
+
+      const secEdit = document.getElementById('tab-edit');
+      const secPreview = document.getElementById('tab-preview');
+      const secSaved = document.getElementById('tab-saved');
+      const secSettings = document.getElementById('tab-settings');
+      const bottomBar = document.getElementById('bottom-bar');
+
+      secEdit.classList.toggle('hidden', tab !== 'edit' && tab !== 'compare');
+      secPreview.classList.toggle('hidden', tab !== 'preview');
+      secSaved.classList.toggle('hidden', tab !== 'saved');
+      secSettings.classList.toggle('hidden', tab !== 'settings');
+      bottomBar.classList.toggle('hidden', tab !== 'edit' && tab !== 'compare');
+
+      // 네비 버튼 스타일
+      const navIds = ['edit', 'compare', 'preview', 'saved'];
+      navIds.forEach((id) => {
+        const btn = document.getElementById(`nav-${id}`);
+        if (!btn) return;
+        const isAct = tab === id;
+        const actColor = id === 'compare' ? 'text-indigo-700' : 'text-brand-700';
+        btn.className = `flex flex-col items-center justify-center py-2 px-1 rounded-lg text-[11px] font-bold transition relative ${isAct ? `bg-white ${actColor} shadow-sm` : 'text-slate-600 hover:text-slate-900'}`;
+      });
+
+      const settingsBtn = document.getElementById('btn-open-settings');
+      if (settingsBtn) {
+        settingsBtn.className = `p-2 rounded-xl transition ${tab === 'settings' ? 'bg-brand-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}`;
+      }
+
+      if (tab === 'edit' || tab === 'compare') {
+        loadWorkspaceToForm(getActiveWorkspace());
+      } else if (tab === 'preview') {
+        renderPreview();
+      } else if (tab === 'saved') {
+        renderSavedList();
+      } else if (tab === 'settings') {
+        openSettingsPopulate();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openCurrentPreview() {
+      captureActiveWorkspace();
+      previewSnapshot = null;
+      switchTab('preview', true, activeWorkMode);
+    }
+
+    function goBackToWorkTab() {
+      if (previewSnapshot) {
+        previewSnapshot = null;
+        switchTab('saved', true);
+      } else {
+        switchTab(activeWorkMode === 'compare' ? 'compare' : 'edit', true);
+      }
+    }
+
+    /* ==================== 현장 유형 & 설치유형 칩 ==================== */
+    function renderTypeChips() {
+      const ws = getActiveWorkspace();
+      const siteContainer = document.getElementById('site-type-buttons');
+      siteContainer.innerHTML = SITE_TYPE_OPTIONS.map((opt) => {
+        const active = ws.siteTypes.includes(opt);
+        return `<button type="button" onclick="toggleSiteType('${opt}')" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${active ? 'bg-brand-600 border-brand-600 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${active ? '✓ ' : ''}${escapeHtml(opt)}</button>`;
+      }).join('');
+
+      const installContainer = document.getElementById('install-type-buttons');
+      installContainer.innerHTML = INSTALL_TYPE_OPTIONS.map((opt) => {
+        const active = ws.installTypes.includes(opt);
+        return `<button type="button" onclick="toggleInstallType('${opt}')" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${active ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${active ? '✓ ' : ''}${escapeHtml(opt)}</button>`;
+      }).join('');
+    }
+
+    function toggleSiteType(opt) {
+      const ws = getActiveWorkspace();
+      const idx = ws.siteTypes.indexOf(opt);
+      if (idx >= 0) ws.siteTypes.splice(idx, 1);
+      else ws.siteTypes.push(opt);
+      renderTypeChips();
+    }
+
+    function toggleInstallType(opt) {
+      const ws = getActiveWorkspace();
+      const idx = ws.installTypes.indexOf(opt);
+      if (idx >= 0) ws.installTypes.splice(idx, 1);
+      else ws.installTypes.push(opt);
+      renderTypeChips();
+    }
+
+    /* ==================== 프리셋 버튼 렌더링 ==================== */
+    function renderPresetButtons() {
+      const mainBox = document.getElementById('main-preset-buttons');
+      mainBox.innerHTML = mainPresets.map((p) => `
+        <button type="button" onclick="addPresetItem('main', '${p.id}')" class="p-3 rounded-xl border border-brand-100 bg-brand-50/70 hover:bg-brand-100 active:scale-[0.98] text-left transition">
+          <div class="text-xs font-bold text-slate-900 leading-snug line-clamp-2">${escapeHtml(p.name)}</div>
+          <div class="text-xs font-extrabold text-brand-700 mt-1">${formatWon(p.price)}</div>
+        </button>
+      `).join('');
+
+      const extraBox = document.getElementById('extra-preset-buttons');
+      const emptyBox = document.getElementById('extra-preset-empty');
+      if (!extraPresets.length) {
+        extraBox.innerHTML = '';
+        emptyBox.classList.remove('hidden');
+      } else {
+        emptyBox.classList.add('hidden');
+        extraBox.innerHTML = extraPresets.map((p) => `
+          <button type="button" onclick="addPresetItem('extra', '${p.id}')" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
+            + ${escapeHtml(p.name)} <span class="text-slate-500">(${formatWon(p.price)})</span>
+          </button>
+        `).join('');
+      }
+    }
+
+    function addPresetItem(group, id) {
+      const list = group === 'main' ? mainPresets : extraPresets;
+      const p = list.find(x => x.id === id);
+      if (!p) return;
+      addItemRow({ category: 'work', name: p.name, qty: p.qty || 1, price: p.price || 0 });
+      showToast(`'${p.name}' 추가됨`);
+    }
+
+    /* ==================== 비교견적 패널 & 안 관리 ==================== */
+    function getDefaultOptionLabel(idx) {
+      return `${String.fromCharCode(65 + idx)}안`;
+    }
+
+    function renderComparePanel() {
+      const ws = getActiveWorkspace();
+      const panel = document.getElementById('compare-panel');
+      const btnAddMachine = document.getElementById('btn-add-machine');
+      const isCompare = ws.mode === 'compare';
+
+      panel.classList.toggle('hidden', !isCompare);
+      btnAddMachine.classList.toggle('hidden', !isCompare);
+
+      const saveBtn = document.getElementById('btn-bottom-save');
+      saveBtn.textContent = isCompare ? '비교견적 저장' : '견적 저장';
+
+      if (!isCompare) return;
+
+      document.getElementById('compare-count-label').textContent = `총 ${ws.options.length}안`;
+      const tabsEl = document.getElementById('compare-option-tabs');
+      tabsEl.innerHTML = ws.options.map((opt, idx) => {
+        const isAct = idx === ws.activeOptionIndex;
+        const tot = calcOptionTotals(ws, idx).total;
+        return `
+          <button type="button" onclick="selectCompareOption(${idx})" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${isAct ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm' : 'bg-white border-indigo-200 text-indigo-800 hover:bg-indigo-100'}">
+            ${escapeHtml(opt.label || getDefaultOptionLabel(idx))} <span class="opacity-85 font-semibold">${formatWon(tot)}</span>
+          </button>
+        `;
+      }).join('');
+
+      const cur = ws.options[ws.activeOptionIndex];
+      document.getElementById('opt-label').value = cur.label || '';
+      document.getElementById('opt-note').value = cur.note || '';
+
+      const syncBox = document.getElementById('opt-sync-box');
+      const aDelRow = document.getElementById('opt-a-delete-row');
+      if (ws.activeOptionIndex > 0) {
+        syncBox.classList.remove('hidden');
+        aDelRow.classList.add('hidden');
+        document.getElementById('opt-same-as-a').checked = Boolean(cur.sameAsA);
+      } else {
+        syncBox.classList.add('hidden');
+        aDelRow.classList.toggle('hidden', ws.options.length <= 1);
+      }
+      pendingDeleteOptConfirm = false;
+      const d1 = document.getElementById('btn-delete-option');
+      const d2 = document.getElementById('btn-delete-option-a');
+      if (d1) d1.textContent = '안 삭제';
+      if (d2) d2.textContent = '현재 안 삭제';
+    }
+
+    function selectCompareOption(idx) {
+      captureActiveWorkspace();
+      const ws = getActiveWorkspace();
+      if (idx < 0 || idx >= ws.options.length) return;
+      ws.activeOptionIndex = idx;
+      renderComparePanel();
+      renderItems();
+      updateTotals();
+    }
+
+    function onOptionMetaChange() {
+      const ws = getActiveWorkspace();
+      const opt = ws.options[ws.activeOptionIndex];
+      if (!opt) return;
+      opt.label = document.getElementById('opt-label').value;
+      opt.note = document.getElementById('opt-note').value;
+      const tabsEl = document.getElementById('compare-option-tabs');
+      const btns = tabsEl.querySelectorAll('button');
+      if (btns[ws.activeOptionIndex]) {
+        const tot = calcOptionTotals(ws, ws.activeOptionIndex).total;
+        btns[ws.activeOptionIndex].innerHTML = `${escapeHtml(opt.label || getDefaultOptionLabel(ws.activeOptionIndex))} <span class="opacity-85 font-semibold">${formatWon(tot)}</span>`;
+      }
+    }
+
+    function addCompareOption() {
+      captureActiveWorkspace();
+      const ws = getActiveWorkspace();
+      if (ws.options.length >= 6) {
+        showToast('비교안은 최대 6개까지 추가할 수 있습니다.');
+        return;
+      }
+      const nextLabel = getDefaultOptionLabel(ws.options.length);
+      ws.options.push(createOption(nextLabel, true, []));
+      ws.activeOptionIndex = ws.options.length - 1;
+      renderComparePanel();
+      renderItems();
+      updateTotals();
+      showToast(`${nextLabel}이 추가되었습니다.`);
+    }
+
+    function duplicateCurrentOption() {
+      captureActiveWorkspace();
+      const ws = getActiveWorkspace();
+      if (ws.options.length >= 6) {
+        showToast('비교안은 최대 6개까지 추가할 수 있습니다.');
+        return;
+      }
+      const cur = ws.options[ws.activeOptionIndex];
+      const clonedItems = cur.items.map(it => ({ ...it, id: uid('it') }));
+      const nextLabel = getDefaultOptionLabel(ws.options.length);
+      ws.options.push(createOption(nextLabel, cur.sameAsA, clonedItems));
+      ws.activeOptionIndex = ws.options.length - 1;
+      renderComparePanel();
+      renderItems();
+      updateTotals();
+      showToast(`현재 안을 복제해 ${nextLabel}을 만들었습니다.`);
+    }
+
+    function toggleSameAsA(checked) {
+      const ws = getActiveWorkspace();
+      const cur = ws.options[ws.activeOptionIndex];
+      if (!cur || ws.activeOptionIndex === 0) return;
+      if (checked) {
+        cur.sameAsA = true;
+        cur.items = cur.items.filter(it => it.category === 'machine');
+      } else {
+        const aWorkItems = (ws.options[0]?.items || [])
+          .filter(it => it.category !== 'machine')
+          .map(it => ({ ...it, id: uid('it') }));
+        cur.sameAsA = false;
+        cur.items = [...cur.items.filter(it => it.category === 'machine'), ...aWorkItems];
+      }
+      renderItems();
+      updateTotals();
+      renderComparePanel();
+    }
+
+    function handleDeleteOptionClick() {
+      const ws = getActiveWorkspace();
+      if (ws.options.length <= 1) {
+        showToast('최소 1개 안은 남겨두어야 합니다.');
+        return;
+      }
+      const btn = ws.activeOptionIndex > 0
+        ? document.getElementById('btn-delete-option')
+        : document.getElementById('btn-delete-option-a');
+      if (!pendingDeleteOptConfirm) {
+        pendingDeleteOptConfirm = true;
+        if (btn) btn.textContent = '정말 삭제?';
+        return;
+      }
+      const idx = ws.activeOptionIndex;
+      if (idx === 0 && ws.options.length > 1) {
+        const aWork = ws.options[0].items.filter(it => it.category !== 'machine');
+        const nextOpt = ws.options[1];
+        if (nextOpt.sameAsA) {
+          nextOpt.items = [...nextOpt.items, ...aWork.map(it => ({ ...it, id: uid('it') }))];
+        }
+        nextOpt.sameAsA = false;
+      }
+      ws.options.splice(idx, 1);
+      ws.activeOptionIndex = Math.max(0, idx - 1);
+      pendingDeleteOptConfirm = false;
+      renderComparePanel();
+      renderItems();
+      updateTotals();
+      showToast('선택한 안이 삭제되었습니다.');
+    }
+
+    /* ==================== 품목 내역 관리 ==================== */
+    function addItemRow({ category = 'work', name = '', qty = 1, price = 0 } = {}) {
+      const ws = getActiveWorkspace();
+      const opt = ws.options[ws.activeOptionIndex];
+      if (!opt) return;
+      if (ws.mode === 'compare' && ws.activeOptionIndex > 0 && opt.sameAsA && category !== 'machine') {
+        category = 'machine';
+        showToast('A안과 동일 체크 중에는 기계값만 추가됩니다.');
+      }
+      opt.items.push({ id: uid('it'), category, name, qty: Number(qty) || 1, price: Number(price) || 0 });
+      renderItems();
+      updateTotals();
+      renderComparePanel();
+    }
+
+    function updateItemField(itemId, field, value) {
+      const ws = getActiveWorkspace();
+      const opt = ws.options[ws.activeOptionIndex];
+      const it = opt?.items.find(x => x.id === itemId);
+      if (!it) return;
+      if (field === 'qty') {
+        it.qty = Math.max(0, Number(value) || 0);
+      } else if (field === 'price') {
+        it.price = Math.max(0, Number(value) || 0);
+      } else {
+        it[field] = value;
+      }
+      const amtEl = document.getElementById(`item-amt-${itemId}`);
+      if (amtEl) amtEl.textContent = formatWon((it.qty || 0) * (it.price || 0));
+      updateTotals();
+      if (ws.mode === 'compare') renderComparePanel();
+    }
+
+    function stepItemQty(itemId, delta) {
+      const ws = getActiveWorkspace();
+      const opt = ws.options[ws.activeOptionIndex];
+      const it = opt?.items.find(x => x.id === itemId);
+      if (!it) return;
+      it.qty = Math.max(1, (Number(it.qty) || 1) + delta);
+      renderItems();
+      updateTotals();
+      if (ws.mode === 'compare') renderComparePanel();
+    }
+
+    function toggleItemCategory(itemId) {
+      const ws = getActiveWorkspace();
+      const opt = ws.options[ws.activeOptionIndex];
+      const it = opt?.items.find(x => x.id === itemId);
+      if (!it) return;
+      it.category = it.category === 'machine' ? 'work' : 'machine';
+      renderItems();
+      updateTotals();
+      if (ws.mode === 'compare') renderComparePanel();
+    }
+
+    function removeItem(itemId) {
+      const ws = getActiveWorkspace();
+      const opt = ws.options[ws.activeOptionIndex];
+      if (!opt) return;
+      opt.items = opt.items.filter(x => x.id !== itemId);
+      renderItems();
+      updateTotals();
+      if (ws.mode === 'compare') renderComparePanel();
+    }
+
+    function renderItems() {
+      const ws = getActiveWorkspace();
+      const opt = ws.options[ws.activeOptionIndex];
+      const listEl = document.getElementById('items-list');
+      const emptyEl = document.getElementById('empty-items-msg');
+      const items = opt?.items || [];
+
+      if (items.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        listEl.innerHTML = items.map((it) => {
+          const isMachine = it.category === 'machine';
+          const amt = (Number(it.qty) || 0) * (Number(it.price) || 0);
+          return `
+            <div class="surface-sub rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div class="flex items-center gap-2">
+                <input type="text" value="${escapeHtml(it.name)}" oninput="updateItemField('${it.id}', 'name', this.value)" placeholder="품목명 입력" class="flex-1 min-w-0 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                <button type="button" onclick="removeItem('${it.id}')" class="p-2 rounded-lg text-rose-500 hover:bg-rose-50 transition" title="삭제">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="stepItemQty('${it.id}', -1)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100">−</button>
+                  <input type="number" min="0" step="1" value="${it.qty}" oninput="updateItemField('${it.id}', 'qty', this.value)" class="w-12 text-center py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-bold" />
+                  <button type="button" onclick="stepItemQty('${it.id}', 1)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100">+</button>
+                </div>
+                <div class="flex items-center gap-1.5 flex-1 min-w-[130px]">
+                  <input type="number" min="0" step="1000" value="${it.price}" oninput="updateItemField('${it.id}', 'price', this.value)" placeholder="단가" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-sm text-right font-semibold" />
+                  <span class="text-xs text-slate-500 shrink-0">원</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-1 border-t border-slate-200/70">
+                ${ws.mode === 'compare' ? `
+                  <button type="button" onclick="toggleItemCategory('${it.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border transition ${isMachine ? 'bg-indigo-100 border-indigo-300 text-indigo-800' : 'bg-white border-slate-200 text-slate-600'}">
+                    ${isMachine ? '기계값' : '설치·자재'} ⇄
+                  </button>
+                ` : '<span class="text-[11px] text-slate-400">소계</span>'}
+                <span id="item-amt-${it.id}" class="text-sm font-extrabold text-slate-900">${formatWon(amt)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const syncedBox = document.getElementById('synced-from-a-box');
+      if (ws.mode === 'compare' && ws.activeOptionIndex > 0 && opt?.sameAsA) {
+        const aWork = (ws.options[0]?.items || []).filter(it => it.category !== 'machine');
+        const aWorkSum = aWork.reduce((acc, it) => acc + (Number(it.qty) || 0) * (Number(it.price) || 0), 0);
+        syncedBox.classList.remove('hidden');
+        document.getElementById('synced-from-a-total').textContent = formatWon(aWorkSum);
+        document.getElementById('synced-from-a-list').innerHTML = aWork.length
+          ? aWork.map(it => `<div class="flex justify-between"><span>· ${escapeHtml(it.name || '미입력')} (${it.qty}개)</span><span class="font-semibold">${formatWon((Number(it.qty) || 0) * (Number(it.price) || 0))}</span></div>`).join('')
+          : '<div class="text-indigo-600">A안에 등록된 설치·자재 항목이 아직 없습니다.</div>';
+      } else {
+        syncedBox.classList.add('hidden');
+      }
+    }
+
+    /* ==================== 부가세 & 합계 계산 ==================== */
+    function renderVatButtons() {
+      const ws = getActiveWorkspace();
+      ['excluded', 'included', 'none'].forEach((mode) => {
+        const btn = document.getElementById(`vat-btn-${mode}`);
+        if (!btn) return;
+        const isAct = ws.vatMode === mode;
+        btn.className = `py-2 rounded-xl border text-xs font-bold transition ${isAct ? 'bg-brand-600 border-brand-600 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`;
+      });
+    }
+
+    function setVatMode(mode) {
+      const ws = getActiveWorkspace();
+      ws.vatMode = mode;
+      renderVatButtons();
+      updateTotals();
+      if (ws.mode === 'compare') renderComparePanel();
+    }
+
+    function getEffectiveItemsForOption(ws, optIndex) {
+      const opt = ws.options[optIndex];
+      if (!opt) return [];
+      if (ws.mode === 'compare' && optIndex > 0 && opt.sameAsA) {
+        const ownMachines = (opt.items || []).filter(it => it.category === 'machine').map(it => ({ ...it, _source: 'own' }));
+        const aWorks = (ws.options[0]?.items || []).filter(it => it.category !== 'machine').map(it => ({ ...it, _source: 'fromA' }));
+        return [...ownMachines, ...aWorks];
+      }
+      return (opt.items || []).map(it => ({ ...it, _source: 'own' }));
+    }
+
+    function calcOptionTotals(ws, optIndex) {
+      const eff = getEffectiveItemsForOption(ws, optIndex);
+      const rawSum = eff.reduce((acc, it) => acc + (Number(it.qty) || 0) * (Number(it.price) || 0), 0);
+      let supply = rawSum, vat = 0, total = rawSum;
+      if (ws.vatMode === 'excluded') {
+        supply = rawSum;
+        vat = Math.round(rawSum * 0.1);
+        total = supply + vat;
+      } else if (ws.vatMode === 'included') {
+        total = rawSum;
+        supply = Math.round(rawSum / 1.1);
+        vat = total - supply;
+      }
+      return { rawSum, supply, vat, total, items: eff };
+    }
+
+    function updateTotals() {
+      const ws = getActiveWorkspace();
+      const idx = ws.mode === 'compare' ? ws.activeOptionIndex : 0;
+      const t = calcOptionTotals(ws, idx);
+      document.getElementById('sum-supply').textContent = formatWon(t.supply);
+      document.getElementById('sum-vat').textContent = formatWon(t.vat);
+      document.getElementById('sum-total').textContent = formatWon(t.total);
+
+      const label = ws.mode === 'compare'
+        ? `${ws.options[idx]?.label || getDefaultOptionLabel(idx)} 합계`
+        : '총 합계 금액';
+      document.getElementById('bottom-bar-label').textContent = label;
+      document.getElementById('bottom-bar-total').textContent = formatWon(t.total);
+    }
+
+    /* ==================== 미리보기 & 카톡 복사 ==================== */
+    function getPreviewData() {
+      return previewSnapshot || getActiveWorkspace();
+    }
+
+    function vatModeLabel(mode) {
+      if (mode === 'excluded') return '부가세 별도';
+      if (mode === 'included') return '부가세 포함';
+      return '부가세 미적용';
+    }
+
+    function renderPreview() {
+      const ws = getPreviewData();
+      const comp = getCompanyInfo();
+      const area = document.getElementById('print-area');
+      const isCompare = ws.mode === 'compare';
+
+      const siteBadges = (ws.siteTypes || []).map(t => `<span class="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold border border-brand-100">${escapeHtml(t)}</span>`).join('');
+      const installBadges = (ws.installTypes || []).map(t => `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-100">${escapeHtml(t)}</span>`).join('');
+
+      let bodyHtml = '';
+      if (isCompare) {
+        const summaries = ws.options.map((o, idx) => ({
+          idx,
+          label: o.label || getDefaultOptionLabel(idx),
+          note: o.note || '',
+          sameAsA: idx > 0 && o.sameAsA,
+          ...calcOptionTotals(ws, idx)
+        }));
+        const minTotal = Math.min(...summaries.map(s => s.total));
+
+        bodyHtml += `
+          <div class="rounded-xl border border-indigo-200 overflow-hidden">
+            <div class="bg-indigo-600 text-white px-3.5 py-2 text-xs font-bold">비교견적 요약</div>
+            <div class="divide-y divide-slate-100">
+              ${summaries.map(s => {
+                const diff = s.total - minTotal;
+                return `
+                  <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-sm">
+                    <div class="min-w-0">
+                      <span class="font-bold text-slate-900">${escapeHtml(s.label)}</span>
+                      ${s.total === minTotal && summaries.length > 1 ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">최저가</span>' : ''}
+                      ${s.sameAsA ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">기계값 외 A안 동일</span>' : ''}
+                      ${s.note ? `<p class="text-[11px] text-slate-500">${escapeHtml(s.note)}</p>` : ''}
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="font-extrabold text-slate-900">${formatWon(s.total)}</div>
+                      ${diff > 0 ? `<div class="text-[10px] text-slate-500">+${formatWon(diff)}</div>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+
+        bodyHtml += summaries.map(s => `
+          <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-100 px-3.5 py-2 flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-800">${escapeHtml(s.label)} 상세 내역</span>
+              <span class="text-xs font-bold text-brand-700">${formatWon(s.total)}</span>
+            </div>
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-2 px-3 text-left font-semibold">품목</th>
+                  <th class="py-2 px-2 text-center font-semibold w-12">수량</th>
+                  <th class="py-2 px-3 text-right font-semibold w-24">금액</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${s.items.length ? s.items.map(it => `
+                  <tr>
+                    <td class="py-2 px-3 font-medium text-slate-800">
+                      ${escapeHtml(it.name || '미입력')}
+                      ${it.category === 'machine' ? '<span class="ml-1 text-[10px] text-indigo-600 font-bold">[기계값]</span>' : ''}
+                      ${it._source === 'fromA' ? '<span class="ml-1 text-[10px] text-slate-400">(A안 동일)</span>' : ''}
+                    </td>
+                    <td class="py-2 px-2 text-center text-slate-600">${it.qty}</td>
+                    <td class="py-2 px-3 text-right font-semibold text-slate-900">${formatWon((Number(it.qty) || 0) * (Number(it.price) || 0))}</td>
+                  </tr>
+                `).join('') : '<tr><td colspan="3" class="py-4 text-center text-slate-400">항목 없음</td></tr>'}
+              </tbody>
+            </table>
+            <div class="bg-slate-50 px-3.5 py-2 text-[11px] flex justify-end gap-3 text-slate-600 border-t border-slate-200">
+              <span>공급가액 ${formatWon(s.supply)}</span>
+              <span>부가세 ${formatWon(s.vat)}</span>
+              <span class="font-extrabold text-slate-900">합계 ${formatWon(s.total)}</span>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        const t = calcOptionTotals(ws, 0);
+        bodyHtml = `
+          <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <table class="w-full text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-slate-600">
+                  <th class="py-2.5 px-3 text-left font-bold">품목</th>
+                  <th class="py-2.5 px-2 text-center font-bold w-14">수량</th>
+                  <th class="py-2.5 px-2 text-right font-bold w-24 hidden sm:table-cell">단가</th>
+                  <th class="py-2.5 px-3 text-right font-bold w-24">금액</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${t.items.length ? t.items.map(it => `
+                  <tr>
+                    <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(it.name || '미입력')}</td>
+                    <td class="py-2.5 px-2 text-center text-slate-600">${it.qty}</td>
+                    <td class="py-2.5 px-2 text-right text-slate-600 hidden sm:table-cell">${formatWon(it.price)}</td>
+                    <td class="py-2.5 px-3 text-right font-bold text-slate-900">${formatWon((Number(it.qty) || 0) * (Number(it.price) || 0))}</td>
+                  </tr>
+                `).join('') : '<tr><td colspan="4" class="py-6 text-center text-slate-400">등록된 품목이 없습니다.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-1.5 text-sm">
+            <div class="flex justify-between text-slate-600"><span>공급가액</span><span class="font-semibold">${formatWon(t.supply)}</span></div>
+            <div class="flex justify-between text-slate-600"><span>부가세 (${vatModeLabel(ws.vatMode)})</span><span class="font-semibold">${formatWon(t.vat)}</span></div>
+            <div class="flex justify-between items-baseline pt-2 border-t border-slate-200">
+              <span class="font-extrabold text-slate-900">총 합계 금액</span>
+              <span class="text-xl font-extrabold text-brand-700">${formatWon(t.total)}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      area.innerHTML = `
+        <div class="flex items-start justify-between gap-3 border-b-2 border-slate-900 pb-3">
+          <div>
+            <h2 class="text-xl font-extrabold tracking-tight text-slate-900">${isCompare ? '비교 견적서' : '견 적 서'}</h2>
+            <p class="text-xs text-slate-500 mt-1">견적일자: ${escapeHtml(ws.estDate || getTodayStr())}</p>
+          </div>
+          <div class="text-right text-xs text-slate-600 space-y-0.5">
+            ${comp.name ? `<p class="font-extrabold text-sm text-slate-900">${escapeHtml(comp.name)}</p>` : ''}
+            ${comp.owner ? `<p>대표: ${escapeHtml(comp.owner)}</p>` : ''}
+            ${comp.bizNo ? `<p>사업자번호: ${escapeHtml(comp.bizNo)}</p>` : ''}
+            ${comp.phone ? `<p>${escapeHtml(comp.phone)}</p>` : ''}
+            ${comp.address ? `<p>${escapeHtml(comp.address)}</p>` : ''}
+          </div>
+        </div>
+
+        <div class="space-y-1.5 text-xs sm:text-sm">
+          <div class="flex flex-wrap gap-x-4 gap-y-1">
+            <span><strong class="text-slate-500">고객/현장:</strong> ${escapeHtml(ws.custName || '-')}</span>
+            ${ws.custPhone ? `<span><strong class="text-slate-500">연락처:</strong> ${escapeHtml(ws.custPhone)}</span>` : ''}
+          </div>
+          ${ws.custAddr ? `<div><strong class="text-slate-500">주소:</strong> ${escapeHtml(ws.custAddr)}</div>` : ''}
+          ${(siteBadges || installBadges) ? `<div class="flex flex-wrap gap-1.5 pt-1">${siteBadges}${installBadges}</div>` : ''}
+        </div>
+
+        ${bodyHtml}
+
+        ${ws.memo ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700"><strong>비고:</strong> ${escapeHtml(ws.memo)}</div>` : ''}
+
+        <div class="text-xs text-slate-500 space-y-1 pt-2 border-t border-slate-200">
+          ${appSettings.showValidityInPreview ? `<p>· 견적 유효기간: ${escapeHtml(appSettings.validityText || '견적일로부터 7일')}</p>` : ''}
+          ${comp.bank ? `<p>· 입금계좌: ${escapeHtml(comp.bank)}</p>` : ''}
+        </div>
+      `;
+    }
+
+    function copyEstimateText() {
+      const ws = getPreviewData();
+      const comp = getCompanyInfo();
+      const lines = [];
+      lines.push(ws.mode === 'compare' ? '📋 [에어컨 비교 견적서]' : '📋 [에어컨 견적서]');
+      if (comp.name) lines.push(`업체: ${comp.name}${comp.phone ? ' (' + comp.phone + ')' : ''}`);
+      lines.push(`일자: ${ws.estDate || getTodayStr()}`);
+      if (ws.custName) lines.push(`고객/현장: ${ws.custName}`);
+      if (ws.siteTypes?.length) lines.push(`현장 유형: ${ws.siteTypes.join(', ')}`);
+      if (ws.installTypes?.length) lines.push(`설치유형: ${ws.installTypes.join(', ')}`);
+      lines.push('');
+
+      if (ws.mode === 'compare') {
+        ws.options.forEach((o, idx) => {
+          const t = calcOptionTotals(ws, idx);
+          lines.push(`▶ ${o.label || getDefaultOptionLabel(idx)}${idx > 0 && o.sameAsA ? ' (기계값 외 A안 동일)' : ''}`);
+          t.items.forEach(it => {
+            lines.push(`  - ${it.name || '미입력'} ${it.qty}개: ${formatWon((Number(it.qty) || 0) * (Number(it.price) || 0))}`);
+          });
+          lines.push(`  합계: ${formatWon(t.total)} (${vatModeLabel(ws.vatMode)})`);
+          lines.push('');
+        });
+      } else {
+        const t = calcOptionTotals(ws, 0);
+        t.items.forEach(it => {
+          lines.push(`- ${it.name || '미입력'} ${it.qty}개: ${formatWon((Number(it.qty) || 0) * (Number(it.price) || 0))}`);
+        });
+        lines.push('');
+        lines.push(`공급가액: ${formatWon(t.supply)}`);
+        lines.push(`부가세: ${formatWon(t.vat)} (${vatModeLabel(ws.vatMode)})`);
+        lines.push(`💰 총 합계: ${formatWon(t.total)}`);
+      }
+
+      if (ws.memo) lines.push(`\n비고: ${ws.memo}`);
+      if (appSettings.showValidityInPreview) lines.push(`유효기간: ${appSettings.validityText || '견적일로부터 7일'}`);
+      if (appSettings.includeBankInCopy && comp.bank) lines.push(`입금계좌: ${comp.bank}`);
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('카톡/문자용 견적 텍스트가 복사되었습니다!');
+      } catch (e) {
+        showToast('복사에 실패했습니다.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* ==================== 저장된 견적 관리 ==================== */
+    function getSavedEstimates() {
+      return readStorageJson(STORAGE_KEYS.ESTIMATES, []);
+    }
+
+    function updateSavedBadge() {
+      const list = getSavedEstimates();
+      const badge = document.getElementById('saved-count-badge');
+      if (!badge) return;
+      if (list.length > 0) {
+        badge.textContent = String(list.length);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function saveCurrentEstimate() {
+      captureActiveWorkspace();
+      if (!ensureRequiredCompanyInfoIfNamed()) return;
+
+      const ws = getActiveWorkspace();
+      const list = getSavedEstimates();
+      const record = {
+        id: ws.editingId || uid('est'),
+        savedAt: new Date().toISOString(),
+        mode: ws.mode,
+        custName: ws.custName || '무제 현장',
+        custPhone: ws.custPhone || '',
+        custAddr: ws.custAddr || '',
+        estDate: ws.estDate || getTodayStr(),
+        siteTypes: [...ws.siteTypes],
+        installTypes: [...ws.installTypes],
+        vatMode: ws.vatMode,
+        memo: ws.memo || '',
+        options: JSON.parse(JSON.stringify(ws.options))
+      };
+
+      const existingIdx = list.findIndex(x => x.id === record.id);
+      if (existingIdx >= 0) {
+        list[existingIdx] = record;
+      } else {
+        list.unshift(record);
+      }
+      ws.editingId = record.id;
+      writeStorageJson(STORAGE_KEYS.ESTIMATES, list);
+      updateSavedBadge();
+      showToast(ws.mode === 'compare' ? '비교견적으로 저장되었습니다!' : '견적서가 저장되었습니다!');
+
+      if (appSettings.autoOpenPreviewOnSave) {
+        openCurrentPreview();
+      }
+    }
+
+    function setSavedFilter(f) {
+      savedFilter = f;
+      ['all', 'single', 'compare'].forEach((id) => {
+        const btn = document.getElementById(`filter-${id}`);
+        if (!btn) return;
+        btn.className = `px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${f === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`;
+      });
+      renderSavedList();
+    }
+
+    function renderSavedList() {
+      const all = getSavedEstimates();
+      const filtered = savedFilter === 'all' ? all : all.filter(x => (x.mode || 'single') === savedFilter);
+      const listEl = document.getElementById('saved-list');
+      const emptyEl = document.getElementById('saved-empty');
+
+      if (!filtered.length) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      listEl.innerHTML = filtered.map((rec) => {
+        const isCompare = rec.mode === 'compare';
+        const totals = (rec.options || []).map((_, idx) => calcOptionTotals(rec, idx).total);
+        const minT = totals.length ? Math.min(...totals) : 0;
+        const maxT = totals.length ? Math.max(...totals) : 0;
+        const priceText = isCompare && minT !== maxT ? `${formatWon(minT)} ~ ${formatWon(maxT)}` : formatWon(minT);
+        const isConfirm = deleteEstimateConfirmId === rec.id;
+
+        const siteTags = normalizeSiteTypes(rec.siteTypes || rec.siteType).map(t => `<span class="px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 text-[10px] font-bold">${escapeHtml(t)}</span>`).join('');
+        const instTags = normalizeInstallTypes(rec.installTypes).map(t => `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">${escapeHtml(t)}</span>`).join('');
+
+        return `
+          <div class="surface-card bg-white rounded-2xl border ${isCompare ? 'border-indigo-200' : 'border-slate-200'} shadow-sm p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${isCompare ? `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">비교견적 · ${rec.options?.length || 0}안</span>` : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">일반</span>'}
+                  <span class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(rec.custName || '무제 현장')}</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(rec.estDate || '')}${rec.custPhone ? ' · ' + escapeHtml(rec.custPhone) : ''}</p>
+              </div>
+              <span class="text-sm font-extrabold ${isCompare ? 'text-indigo-700' : 'text-brand-700'} shrink-0">${priceText}</span>
+            </div>
+            ${(siteTags || instTags) ? `<div class="flex flex-wrap gap-1">${siteTags}${instTags}</div>` : ''}
+            <div class="flex items-center gap-1.5 pt-1 border-t border-slate-100">
+              <button type="button" onclick="loadEstimateById('${rec.id}')" class="flex-1 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold transition">불러오기</button>
+              <button type="button" onclick="previewSavedEstimate('${rec.id}')" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">미리보기</button>
+              <button type="button" onclick="deleteSavedEstimate('${rec.id}')" class="px-3 py-2 rounded-xl ${isConfirm ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-600'} text-xs font-bold transition">${isConfirm ? '확인 삭제' : '삭제'}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function loadEstimateById(id) {
+      const rec = getSavedEstimates().find(x => x.id === id);
+      if (!rec) return;
+      const mode = rec.mode === 'compare' ? 'compare' : 'single';
+      const opts = JSON.parse(JSON.stringify(rec.options || [createOption('기본 견적', false, [])]));
+      if (mode === 'compare' && opts.length < 2) {
+        opts.push(createOption('B안', true, []));
+      }
+      workspaces[mode] = {
+        editingId: rec.id,
+        mode,
+        custName: rec.custName || '',
+        custPhone: rec.custPhone || '',
+        custAddr: rec.custAddr || '',
+        estDate: rec.estDate || getTodayStr(),
+        siteTypes: normalizeSiteTypes(rec.siteTypes || rec.siteType),
+        installTypes: normalizeInstallTypes(rec.installTypes),
+        vatMode: rec.vatMode || 'excluded',
+        memo: rec.memo || '',
+        activeOptionIndex: 0,
+        options: opts
+      };
+      activeWorkMode = mode;
+      previewSnapshot = null;
+      switchTab(mode === 'compare' ? 'compare' : 'edit', true);
+      showToast('저장된 견적을 불러왔습니다.');
+    }
+
+    function previewSavedEstimate(id) {
+      const rec = getSavedEstimates().find(x => x.id === id);
+      if (!rec) return;
+      previewSnapshot = {
+        ...rec,
+        mode: rec.mode === 'compare' ? 'compare' : 'single',
+        siteTypes: normalizeSiteTypes(rec.siteTypes || rec.siteType),
+        installTypes: normalizeInstallTypes(rec.installTypes),
+        options: JSON.parse(JSON.stringify(rec.options || []))
+      };
+      switchTab('preview', true);
+    }
+
+    function deleteSavedEstimate(id) {
+      if (deleteEstimateConfirmId !== id) {
+        deleteEstimateConfirmId = id;
+        renderSavedList();
+        return;
+      }
+      const next = getSavedEstimates().filter(x => x.id !== id);
+      writeStorageJson(STORAGE_KEYS.ESTIMATES, next);
+      deleteEstimateConfirmId = null;
+      updateSavedBadge();
+      renderSavedList();
+      showToast('견적이 삭제되었습니다.');
+    }
+
+    function startNewEstimate() {
+      const mode = activeWorkMode;
+      workspaces[mode] = createEmptyWorkspace(mode);
+      previewSnapshot = null;
+      switchTab(mode === 'compare' ? 'compare' : 'edit', true);
+      showToast(mode === 'compare' ? '새 비교견적을 시작합니다.' : '새 견적을 시작합니다.');
+    }
+
+    /* ==================== 백업 / 복원 ==================== */
+    function exportBackupJson() {
+      const payload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        company: getCompanyInfo(),
+        settings: appSettings,
+        mainPresets,
+        extraPresets,
+        estimates: getSavedEstimates()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hvac_estimate_backup_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('백업 파일이 저장되었습니다.');
+    }
+
+    function handleImportBackup(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result));
+          if (data.company) writeStorageJson(STORAGE_KEYS.COMPANY, data.company);
+          if (data.settings) {
+            appSettings = normalizeSettings(data.settings);
+            writeStorageJson(STORAGE_KEYS.SETTINGS, appSettings);
+            applyDisplaySettings(appSettings);
+          }
+          if (Array.isArray(data.mainPresets)) {
+            mainPresets = normalizePresetList(data.mainPresets, DEFAULT_MAIN_PRESETS);
+            writeStorageJson(STORAGE_KEYS.MAIN_PRESETS, mainPresets);
+          }
+          if (Array.isArray(data.extraPresets)) {
+            extraPresets = normalizePresetList(data.extraPresets, DEFAULT_EXTRA_PRESETS);
+            writeStorageJson(STORAGE_KEYS.EXTRA_PRESETS, extraPresets);
+          }
+          if (Array.isArray(data.estimates)) {
+            writeStorageJson(STORAGE_KEYS.ESTIMATES, data.estimates);
+          }
+          loadCompanyInfo();
+          renderPresetButtons();
+          updateSavedBadge();
+          renderSavedList();
+          showToast('백업 복원이 완료되었습니다!');
+        } catch (err) {
+          showToast('올바른 백업 JSON 파일이 아닙니다.');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    /* ==================== 환경 설정 ==================== */
+    function toggleSettingsView() {
+      if (activeTab === 'settings') {
+        closeSettingsView(false);
+      } else {
+        switchTab('settings');
+      }
+    }
+
+    function openSettingsToPresets() {
+      switchTab('settings');
+      setTimeout(() => {
+        document.getElementById('settings-presets-anchor')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    }
+
+    function closeSettingsView(saved) {
+      if (!saved) {
+        applyDisplaySettings(appSettings);
+      }
+      settingsDirty = false;
+      resetPendingSettingsButtons();
+      switchTab(lastMainTab || 'edit', true);
+    }
+
+    function markSettingsDirty(v) {
+      settingsDirty = Boolean(v);
+    }
+
+    function resetPendingSettingsButtons() {
+      pendingResetSettings = false;
+      pendingClearEstimates = false;
+      const rBtn = document.getElementById('btn-reset-settings');
+      const cBtn = document.getElementById('btn-clear-estimates');
+      if (rBtn) rBtn.textContent = '설정 초기화';
+      if (cBtn) cBtn.textContent = '저장된 견적 전체 삭제';
+    }
+
+    function openSettingsPopulate() {
+      draftSettings = JSON.parse(JSON.stringify(appSettings));
+      draftMainPresets = mainPresets.map(p => ({ ...p }));
+      draftExtraPresets = extraPresets.map(p => ({ ...p }));
+      syncThemeAndFontButtons(draftSettings);
+
+      const c = getCompanyInfo();
+      document.getElementById('set-comp-name').value = c.name || '';
+      document.getElementById('set-comp-owner').value = c.owner || '';
+      document.getElementById('set-comp-phone').value = c.phone || '';
+      document.getElementById('set-comp-bizno').value = c.bizNo || '';
+      document.getElementById('set-comp-bank').value = c.bank || '';
+      document.getElementById('set-comp-address').value = c.address || '';
+
+      document.getElementById('set-default-vat').value = draftSettings.defaultVatMode;
+      document.getElementById('set-validity-text').value = draftSettings.validityText;
+      document.getElementById('set-default-memo').value = draftSettings.defaultMemo;
+      document.getElementById('set-auto-memo').checked = draftSettings.autoFillMemo;
+      document.getElementById('set-show-validity').checked = draftSettings.showValidityInPreview;
+      document.getElementById('set-copy-bank').checked = draftSettings.includeBankInCopy;
+      document.getElementById('set-auto-preview').checked = draftSettings.autoOpenPreviewOnSave;
+
+      renderSettingsTypeButtons();
+      renderSettingsPresetList('main');
+      renderSettingsPresetList('extra');
+      resetPendingSettingsButtons();
+      settingsDirty = false;
+    }
+
+    function renderSettingsTypeButtons() {
+      document.getElementById('set-site-type-buttons').innerHTML = SITE_TYPE_OPTIONS.map(opt => {
+        const act = draftSettings.defaultSiteTypes.includes(opt);
+        return `<button type="button" onclick="toggleDraftSiteType('${opt}')" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold transition ${act ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-slate-200 text-slate-600'}">${act ? '✓ ' : ''}${escapeHtml(opt)}</button>`;
+      }).join('');
+      document.getElementById('set-install-type-buttons').innerHTML = INSTALL_TYPE_OPTIONS.map(opt => {
+        const act = draftSettings.defaultInstallTypes.includes(opt);
+        return `<button type="button" onclick="toggleDraftInstallType('${opt}')" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold transition ${act ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-200 text-slate-600'}">${act ? '✓ ' : ''}${escapeHtml(opt)}</button>`;
+      }).join('');
+    }
+
+    function toggleDraftSiteType(opt) {
+      const idx = draftSettings.defaultSiteTypes.indexOf(opt);
+      if (idx >= 0) draftSettings.defaultSiteTypes.splice(idx, 1);
+      else draftSettings.defaultSiteTypes.push(opt);
+      renderSettingsTypeButtons();
+      markSettingsDirty(true);
+    }
+
+    function toggleDraftInstallType(opt) {
+      const idx = draftSettings.defaultInstallTypes.indexOf(opt);
+      if (idx >= 0) draftSettings.defaultInstallTypes.splice(idx, 1);
+      else draftSettings.defaultInstallTypes.push(opt);
+      renderSettingsTypeButtons();
+      markSettingsDirty(true);
+    }
+
+    function renderSettingsPresetList(group) {
+      const list = group === 'main' ? draftMainPresets : draftExtraPresets;
+      const box = document.getElementById(`settings-${group}-presets-list`);
+      if (!list.length) {
+        box.innerHTML = `<div class="text-center py-3 text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">등록된 항목이 없습니다.</div>`;
+        return;
+      }
+      box.innerHTML = list.map((p, idx) => `
+        <div class="flex items-center gap-1.5 surface-sub bg-slate-50 border border-slate-200 rounded-xl p-2">
+          <input type="text" value="${escapeHtml(p.name)}" oninput="updateDraftPreset('${group}', ${idx}, 'name', this.value)" placeholder="항목명" class="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold" />
+          <input type="number" min="0" step="1000" value="${p.price}" oninput="updateDraftPreset('${group}', ${idx}, 'price', this.value)" placeholder="단가" class="w-24 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-right font-semibold" />
+          <button type="button" onclick="removeDraftPreset('${group}', ${idx})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50" title="삭제">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addSettingsPreset(group) {
+      const list = group === 'main' ? draftMainPresets : draftExtraPresets;
+      list.push({ id: uid(group === 'main' ? 'm' : 'e'), name: '', qty: 1, price: 0 });
+      renderSettingsPresetList(group);
+      markSettingsDirty(true);
+    }
+
+    function updateDraftPreset(group, idx, field, value) {
+      const list = group === 'main' ? draftMainPresets : draftExtraPresets;
+      const item = list[idx];
+      if (!item) return;
+      if (field === 'price') item.price = Math.max(0, Number(value) || 0);
+      else item[field] = value;
+      markSettingsDirty(true);
+    }
+
+    function removeDraftPreset(group, idx) {
+      const list = group === 'main' ? draftMainPresets : draftExtraPresets;
+      list.splice(idx, 1);
+      renderSettingsPresetList(group);
+      markSettingsDirty(true);
+    }
+
+    function resetMainPresets() {
+      draftMainPresets = DEFAULT_MAIN_PRESETS.map(p => ({ ...p }));
+      renderSettingsPresetList('main');
+      markSettingsDirty(true);
+      showToast('기본 설치비 단가표가 복원되었습니다.');
+    }
+
+    function clearExtraPresets() {
+      draftExtraPresets = [];
+      renderSettingsPresetList('extra');
+      markSettingsDirty(true);
+      showToast('추가 작업/자재 목록이 비워졌습니다.');
+    }
+
+    function saveAllSettings() {
+      const company = {
+        name: (document.getElementById('set-comp-name').value || DEFAULT_COMPANY_INFO.name).trim(),
+        owner: (document.getElementById('set-comp-owner').value || DEFAULT_COMPANY_INFO.owner).trim(),
+        phone: (document.getElementById('set-comp-phone').value || DEFAULT_COMPANY_INFO.phone).trim(),
+        bizNo: (document.getElementById('set-comp-bizno').value || '').trim(),
+        bank: (document.getElementById('set-comp-bank').value || '').trim(),
+        address: (document.getElementById('set-comp-address').value || '').trim()
+      };
+      writeStorageJson(STORAGE_KEYS.COMPANY, company);
+
+      appSettings = normalizeSettings({
+        ...draftSettings,
+        defaultVatMode: document.getElementById('set-default-vat').value,
+        validityText: document.getElementById('set-validity-text').value,
+        defaultMemo: document.getElementById('set-default-memo').value,
+        autoFillMemo: document.getElementById('set-auto-memo').checked,
+        showValidityInPreview: document.getElementById('set-show-validity').checked,
+        includeBankInCopy: document.getElementById('set-copy-bank').checked,
+        autoOpenPreviewOnSave: document.getElementById('set-auto-preview').checked
+      });
+      writeStorageJson(STORAGE_KEYS.SETTINGS, appSettings);
+      applyDisplaySettings(appSettings);
+
+      mainPresets = normalizePresetList(draftMainPresets.filter(p => p.name.trim()), DEFAULT_MAIN_PRESETS);
+      if (!mainPresets.length) mainPresets = DEFAULT_MAIN_PRESETS.map(p => ({ ...p }));
+      extraPresets = normalizePresetList(draftExtraPresets.filter(p => p.name.trim()), DEFAULT_EXTRA_PRESETS);
+
+      writeStorageJson(STORAGE_KEYS.MAIN_PRESETS, mainPresets);
+      writeStorageJson(STORAGE_KEYS.EXTRA_PRESETS, extraPresets);
+
+      loadCompanyInfo();
+      renderPresetButtons();
+      settingsDirty = false;
+      resetPendingSettingsButtons();
+      showToast('설정이 저장되었습니다!');
+      closeSettingsView(true);
+    }
+
+    function handleResetSettingsClick() {
+      const btn = document.getElementById('btn-reset-settings');
+      if (!pendingResetSettings) {
+        pendingResetSettings = true;
+        if (btn) btn.textContent = '정말 초기화?';
+        return;
+      }
+      appSettings = { ...DEFAULT_APP_SETTINGS };
+      mainPresets = DEFAULT_MAIN_PRESETS.map(p => ({ ...p }));
+      extraPresets = [];
+      writeStorageJson(STORAGE_KEYS.COMPANY, { ...DEFAULT_COMPANY_INFO });
+      writeStorageJson(STORAGE_KEYS.SETTINGS, appSettings);
+      writeStorageJson(STORAGE_KEYS.MAIN_PRESETS, mainPresets);
+      writeStorageJson(STORAGE_KEYS.EXTRA_PRESETS, extraPresets);
+      applyDisplaySettings(appSettings);
+      loadCompanyInfo();
+      renderPresetButtons();
+      openSettingsPopulate();
+      showToast('설정이 기본값으로 초기화되었습니다.');
+    }
+
+    function handleClearEstimatesClick() {
+      const btn = document.getElementById('btn-clear-estimates');
+      if (!pendingClearEstimates) {
+        pendingClearEstimates = true;
+        if (btn) btn.textContent = '정말 전체 삭제?';
+        return;
+      }
+      writeStorageJson(STORAGE_KEYS.ESTIMATES, []);
+      deleteEstimateConfirmId = null;
+      resetPendingSettingsButtons();
+      updateSavedBadge();
+      renderSavedList();
+      showToast('저장된 견적이 모두 삭제되었습니다.');
+    }
+
+    /* ==================== PWA 설치 & 서비스워커 ==================== */
+    function buildAppIconDataUrl(size = 192) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 192 192">
+        <rect width="192" height="192" rx="42" fill="#2563eb"/>
+        <g stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <line x1="96" y1="36" x2="96" y2="156"/>
+          <polyline points="74,56 96,36 118,56"/>
+          <polyline points="74,136 96,156 118,136"/>
+          <line x1="36" y1="96" x2="156" y2="96"/>
+          <polyline points="56,74 36,96 56,118"/>
+          <polyline points="136,74 156,96 136,118"/>
+        </g>
+      </svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    function setupPwaMetaAndWorker() {
+      const icon192 = buildAppIconDataUrl(192);
+      const icon512 = buildAppIconDataUrl(512);
+      const appleIcon = document.getElementById('pwa-apple-icon');
+      if (appleIcon) appleIcon.href = icon192;
+
+      try {
+        const manifest = {
+          name: 'HVAC 견적 프로',
+          short_name: 'HVAC 견적',
+          description: '에어컨 현장용 간편 견적서 및 비교견적 앱',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#2563eb',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(blob);
+        const link = document.getElementById('pwa-manifest-link');
+        if (link) link.href = manifestUrl;
+      } catch (e) {}
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE = 'hvac-estimate-pwa-v1';
+          self.addEventListener('install', (e) => {
+            self.skipWaiting();
+            e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./']).catch(() => {})));
+          });
+          self.addEventListener('activate', (e) => {
+            e.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', (e) => {
+            if (e.request.method !== 'GET') return;
+            e.respondWith(
+              fetch(e.request).then((res) => {
+                const copy = res.clone();
+                caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+                return res;
+              }).catch(() => caches.match(e.request))
+            );
+          });
+        `;
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (e) {}
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const btn = document.getElementById('btn-install-app');
+        if (btn) btn.textContent = '앱 설치';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        showToast('홈 화면에 앱이 설치되었습니다!');
+      });
+    }
+
+    async function handleInstallAppClick() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+        deferredInstallPrompt = null;
+        if (choice?.outcome === 'accepted') {
+          showToast('앱 설치를 진행합니다.');
+          return;
+        }
+      }
+      document.getElementById('install-guide-modal')?.classList.remove('hidden');
+    }
+
+    function closeInstallGuide(event) {
+      if (event && event.target !== event.currentTarget) return;
+      document.getElementById('install-guide-modal')?.classList.add('hidden');
+    }
+
+    /* ==================== 앱 초기화 ==================== */
+    function initApp() {
+      setupPwaMetaAndWorker();
+      appSettings = normalizeSettings(readStorageJson(STORAGE_KEYS.SETTINGS, DEFAULT_APP_SETTINGS));
+      applyDisplaySettings(appSettings);
+
+      const savedMain = readStorageJson(STORAGE_KEYS.MAIN_PRESETS, null);
+      mainPresets = Array.isArray(savedMain) && savedMain.length
+        ? normalizePresetList(savedMain, DEFAULT_MAIN_PRESETS)
+        : DEFAULT_MAIN_PRESETS.map(p => ({ ...p }));
+
+      const savedExtra = readStorageJson(STORAGE_KEYS.EXTRA_PRESETS, null);
+      extraPresets = Array.isArray(savedExtra)
+        ? normalizePresetList(savedExtra, DEFAULT_EXTRA_PRESETS)
+        : [];
+
+      workspaces.single = createEmptyWorkspace('single');
+      workspaces.compare = createEmptyWorkspace('compare');
+
+      loadCompanyInfo();
+      renderPresetButtons();
+      updateSavedBadge();
+      loadWorkspaceToForm(workspaces.single);
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
